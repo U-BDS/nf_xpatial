@@ -12,13 +12,13 @@ workflow MANUAL_ANNOTATIONS_QC {
         skip_man_ann_dim_plot // bool: whether to skip the image dimension plot for manual annotations
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // Separate the samples that have manual annotations
         ch_sep_objects = ch_xenium_obj
             .join(ch_manual_annotations)
             .branch {
-                meta, xenium_rds, manual_annotation ->
+                _meta, _xenium_rds, manual_annotation ->
                     with_annotation: manual_annotation
                     no_annotation: true
             }
@@ -36,7 +36,7 @@ workflow MANUAL_ANNOTATIONS_QC {
         ch_annotated_xenium_obj = ADD_MANUAL_ANNOTATIONS.out.annotated_xenium_obj
             .mix (ch_sep_objects.no_annotation
                 .map{
-                    meta, xenium_rds, manual_annotation ->
+                    meta, xenium_rds, _manual_annotation ->
                         [meta, xenium_rds]
                 }
             )
@@ -47,16 +47,16 @@ workflow MANUAL_ANNOTATIONS_QC {
         COMPILE_MANUAL_ANNOTATIONS (
             ADD_MANUAL_ANNOTATIONS.out.annotated_xenium_obj
                 .map{
-                    meta, xenium_obj -> [xenium_obj]
+                    _meta, xenium_obj -> [xenium_obj]
                 }
                 .collect()
-                .map{
-                    [ [ 'id': 'compiled_annotated' ], it ]
+                .map{ xenium_obj_list -> 
+                    [ [ 'id': 'compiled_annotated' ], xenium_obj_list ]
                 }
         )
         //ch_versions = ch_versions.mix(COMPILE_MANUAL_ANNOTATIONS.out.versions)
 
-        ch_man_ann_dim_plot = Channel.empty()
+        ch_man_ann_dim_plot = channel.empty()
         if (!skip_man_ann_dim_plot) {
             //
             // MODULE: Plot the manual annotations

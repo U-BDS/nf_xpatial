@@ -21,13 +21,13 @@ workflow SPATIAL_QC {
         skip_area_overlap_histogram_plot // bool: whether to skip the area overlapping histogram plot
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // SUBWORKFLOW: Generate qc plots for cell shapes
         //
-        ch_cell_segm_prop_plot = Channel.empty()
-        ch_cell_shape_prop_plot = Channel.empty()
+        ch_cell_segm_prop_plot = channel.empty()
+        ch_cell_shape_prop_plot = channel.empty()
         if (!skip_cell_shape_qc) {
             CELL_SHAPE_QC (
                 ch_xenium_obj,
@@ -43,11 +43,11 @@ workflow SPATIAL_QC {
         //
         // SUBWORKFLOW: Generate basic QC plots for xenium objects
         //
-        ch_dim_plot = Channel.empty()
-        ch_vln_plot = Channel.empty()
-        ch_feature_scatter_plot = Channel.empty()
-        ch_ncount_plot = Channel.empty()
-        ch_nfeature_plot = Channel.empty()
+        ch_dim_plot = channel.empty()
+        ch_vln_plot = channel.empty()
+        ch_feature_scatter_plot = channel.empty()
+        ch_ncount_plot = channel.empty()
+        ch_nfeature_plot = channel.empty()
 
         if (!skip_general_qc) {
             GENERAL_QC (
@@ -70,9 +70,9 @@ workflow SPATIAL_QC {
         //
         // SUBWORKFLOW: Generate QC plots for cell area
         //
-        ch_area_histogram_plot = Channel.empty()
-        ch_area_box_plot = Channel.empty()
-        ch_area_overlapping_histogram_plot = Channel.empty()
+        ch_area_histogram_plot = channel.empty()
+        ch_area_box_plot = channel.empty()
+        ch_area_overlapping_histogram_plot = channel.empty()
 
         if (!skip_cell_area_qc) {
             CELL_AREA_QC (

@@ -17,7 +17,7 @@ workflow CELL_AREA_QC {
         skip_area_overlap_histogram_plot // bool: whether to skip the area overlapping histogram plot
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // MODULE: Compile objects
@@ -29,7 +29,7 @@ workflow CELL_AREA_QC {
         //
         // MODULE: Histogram of cell area
         //
-        ch_area_histogram_plot = Channel.empty()
+        ch_area_histogram_plot = channel.empty()
         if (!skip_area_histogram_plot) {
             QC_HISTOGRAM_PLOT (
                 COMPILE_ORDERED_OBJECTS.out.compiled_obj
@@ -55,15 +55,15 @@ workflow CELL_AREA_QC {
         COMPILE_OUTLIER_DF (
             CALCULATE_OUTLIERS.out.outlier_csv
                 .map{
-                    meta, outlier_csv -> [outlier_csv]
+                    _meta, outlier_csv -> [outlier_csv]
                 }
                 .collect()
                 .map{
-                    [ [ 'id': 'compiled_filtered' ], it ]
+                    outlier_csvs -> [ [ 'id': 'compiled_filtered' ], outlier_csvs ]
                 }
         )
 
-        ch_area_box_plot = Channel.empty()
+        ch_area_box_plot = channel.empty()
         if (!skip_area_box_plot) {
             //
             // MODULE: Box Plot of cell area with outliers
@@ -75,7 +75,7 @@ workflow CELL_AREA_QC {
             ch_area_box_plot = QC_BOX_PLOT.out.box_plot
         }
 
-        ch_area_overlap_histogram_plot = Channel.empty()
+        ch_area_overlap_histogram_plot = channel.empty()
         if (!skip_area_overlap_histogram_plot) {
             //
             // MODULE: Overlapping Historgram Plot of cell area

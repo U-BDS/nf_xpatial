@@ -13,7 +13,7 @@ workflow CELL_SHAPE_QC {
         skip_cell_shape_prop_plot // bool: whether to skip the cell shape proportion qc plot
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
         //
         // MODULE: Classify the cell shape for all cells
         //
@@ -37,7 +37,7 @@ workflow CELL_SHAPE_QC {
         )
         //ch_versions = ch_versions.mix(COMPILE_OBJECTS.out.versions)
 
-        ch_cell_segm_prop_plot = Channel.empty()
+        ch_cell_segm_prop_plot = channel.empty()
         if (!skip_cell_segm_prop_plot) {
             //
             // MODULE: Plot the Cell Segmentation Distribution
@@ -52,7 +52,7 @@ workflow CELL_SHAPE_QC {
             ch_versions = ch_versions.mix(CELL_SEGM_PLOT.out.versions)
         }
 
-        ch_cell_shape_prop_plot = Channel.empty()
+        ch_cell_shape_prop_plot = channel.empty()
         if (!skip_cell_shape_prop_plot) {
             //
             // MODULE: Plot the Cell Shape Distribution

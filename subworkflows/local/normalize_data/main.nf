@@ -15,9 +15,9 @@ workflow NORMALIZE_DATA {
         skip_norm_nfeature_plot // bool: whether to skip the nFeature image feature plot
 
     main:
-        ch_versions = Channel.empty()
-        ch_normalized_objects = Channel.empty()
-        ch_compiled_norm_objects = Channel.empty()
+        ch_versions = channel.empty()
+        ch_normalized_objects = channel.empty()
+        ch_compiled_norm_objects = channel.empty()
 
         //
         // MODULE: Log Normalization
@@ -40,11 +40,12 @@ workflow NORMALIZE_DATA {
             COMPILE_LOG_OBJECTS (
                 ch_log_norm_objs
                     .map{
-                        meta, xenium_obj -> [xenium_obj]
+                        _meta, xenium_obj -> [xenium_obj]
                     }
                     .collect()
                     .map{
-                        [ [ 'id': 'compiled_log_norm', 'normalization': 'log_norm', 'assay': 'Xenium' ], it ]
+                        log_norm_obj_list ->
+                        [ [ 'id': 'compiled_log_norm', 'normalization': 'log_norm', 'assay': 'Xenium' ], log_norm_obj_list ]
                     }
             )
             ch_compiled_norm_objects = ch_compiled_norm_objects.mix(COMPILE_LOG_OBJECTS.out.compiled_obj)
@@ -71,11 +72,12 @@ workflow NORMALIZE_DATA {
             COMPILE_AREA_OBJECTS (
                 ch_area_norm_objs
                     .map{
-                        meta, xenium_obj -> [xenium_obj]
+                        _meta, xenium_obj -> [xenium_obj]
                     }
                     .collect()
                     .map{
-                        [ [ 'id': 'compiled_area_norm', 'normalization': 'area_norm', 'assay': 'AreaNorm'], it ]
+                        area_norm_obj_list ->
+                        [ [ 'id': 'compiled_area_norm', 'normalization': 'area_norm', 'assay': 'AreaNorm'], area_norm_obj_list]
                     }
             )
             ch_compiled_norm_objects = ch_compiled_norm_objects.mix(COMPILE_AREA_OBJECTS.out.compiled_obj)
@@ -84,7 +86,7 @@ workflow NORMALIZE_DATA {
         ch_ifp_nfeature_in = ch_compiled_norm_objects
         ch_ifp_ncount_in = ch_compiled_norm_objects
 
-        ch_norm_nfeature_plot = Channel.empty()
+        ch_norm_nfeature_plot = channel.empty()
         if (!skip_norm_nfeature_plot) {
             //
             // MODULE: nCount Feature Plot
@@ -97,7 +99,7 @@ workflow NORMALIZE_DATA {
             ch_versions = ch_versions.mix(QC_IFP_NORM_NFEATURE.out.versions)
         }
 
-        ch_norm_ncount_plot = Channel.empty()
+        ch_norm_ncount_plot = channel.empty()
         if (!skip_norm_ncount_plot) {
             //
             // MODULE: nFeature Feature Plot

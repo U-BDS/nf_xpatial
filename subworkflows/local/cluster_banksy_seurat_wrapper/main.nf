@@ -21,15 +21,15 @@ workflow CLUSTER_BANKSY_SEURAT_WRAPPER {
         skip_harmony            // boolean: whether to skip Harmony integration
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // MODULE: Convert seurat object to spatial experiment object
 
         // MODULE: Run BANKSY
         RUN_BANKSY (
             ch_merged_xenium_obj
-                .combine (Channel.of(lambda_list).flatten())
-                .combine (Channel.of(k_geom_list).flatten())
+                .combine (channel.of(lambda_list).flatten())
+                .combine (channel.of(k_geom_list).flatten())
                 .map { 
                     meta, xenium_obj, lambda, k_geom ->
                         def agf_val = use_agf_BANKSY ? 1 : 0
@@ -82,7 +82,7 @@ workflow CLUSTER_BANKSY_SEURAT_WRAPPER {
         // MODULE: Generate UMAPs for Harmony
         RUN_UMAP (
             ch_pre_umap
-                .combine( Channel.from(nPCs_list) )
+                .combine( channel.from(nPCs_list) )
                 .map { meta, xenium_obj, dim ->
                     def new_meta = meta + [dim: dim]
                     return [new_meta, xenium_obj]
@@ -97,7 +97,7 @@ workflow CLUSTER_BANKSY_SEURAT_WRAPPER {
         // MODULE: Find Clusters
         FIND_CLUSTERS (
             FIND_NEIGHBORS.out.find_neighbors_xenium_obj
-                .combine( Channel.from(res_list) )
+                .combine( channel.from(res_list) )
                 .map { meta, xenium_obj, res ->
                     def new_meta = meta + [res: res]
                     return [new_meta, xenium_obj]

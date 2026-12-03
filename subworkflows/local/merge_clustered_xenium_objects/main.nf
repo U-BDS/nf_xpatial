@@ -14,7 +14,7 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
         ch_clustered_xenium_obj    // channel: post-clustered merged xenium objects
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // MODULE: Extract reduced dims
@@ -43,7 +43,7 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
                 .groupTuple()
                 .map { meta, xenium_obj_list ->
                     // Sort the list to ensure deterministic order
-                    def sorted_list = xenium_obj_list.flatten().sort { it.toString() }
+                    def sorted_list = xenium_obj_list.flatten().sort { xenium_obj -> xenium_obj.toString() }
                     [meta, sorted_list[0]]
                 }
         )
@@ -57,7 +57,7 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
 
         ch_cluster_csvs = EXTRACT_CLUSTER_METADATA.out.cluster_metadata
             .branch {
-                meta, cluster_csv ->
+                meta, _cluster_csv ->
                     banksy: meta.clustering_method == 'BANKSY'
                     seurat: meta.clustering_method == 'Seurat'
                     banksy_seurat: meta.clustering_method == 'BANKSYSeurat'
@@ -99,7 +99,7 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
                         }
                     , by: 0
                 )
-                .map { xenium_obj_meta, xenium_obj, cluster_csv_meta, cluster_csv ->
+                .map { _xenium_obj_meta, xenium_obj, cluster_csv_meta, cluster_csv ->
                     [cluster_csv_meta, xenium_obj, cluster_csv]
                 }
         )
@@ -114,12 +114,12 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
                     [join_key, meta, xenium_obj]}
                 .combine (
                     ch_cluster_csvs.banksy
-                        .map{ meta, cluster_csv -> 
+                        .map{ meta, _cluster_csv -> 
                         def join_key = meta.normalization + meta.lambda
                         [join_key, meta]}
                     , by: 0
                 )
-                .map { norm_method, xenium_obj_meta, xenium_obj, cluster_csv_meta ->
+                .map { _norm_method, _xenium_obj_meta, xenium_obj, cluster_csv_meta ->
                     [cluster_csv_meta, xenium_obj]
                 }
         )
@@ -156,12 +156,12 @@ workflow MERGE_CLUSTERED_XENIUM_OBJECTS {
             }
             .groupTuple()
             .map { meta, file_list -> 
-                [meta, file_list.flatten().sort { it.toString() }]
+                [meta, file_list.flatten().sort { xenium_obj -> xenium_obj.toString() }]
             }
             .multiMap { meta, files ->
-                embeddings: files.findAll { it.name.contains('embeddings') } ? [meta, files.findAll { it.name.contains('embeddings') }] : null
-                loadings: files.findAll { it.name.contains('loadings') } ? [meta, files.findAll { it.name.contains('loadings') }] : null  
-                stdev: files.findAll { it.name.contains('stdev') } ? [meta, files.findAll { it.name.contains('stdev') }] : null
+                embeddings: files.findAll { f -> f.name.contains('embeddings') } ? [meta, files.findAll { f -> f.name.contains('embeddings') }] : null
+                loadings: files.findAll { f -> f.name.contains('loadings') } ? [meta, files.findAll { f -> f.name.contains('loadings') }] : null  
+                stdev: files.findAll { f -> f.name.contains('stdev') } ? [meta, files.findAll { f -> f.name.contains('stdev') }] : null
             }
             .set { ch_reduction_csvs }
         

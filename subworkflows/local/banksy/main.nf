@@ -19,7 +19,7 @@ workflow BANKSY {
         skip_harmony            // boolean: whether to skip Harmony integration
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // MODULE: Convert seurat object to spatial experiment object
         CONVERT_SEURAT_TO_SPE (
@@ -36,7 +36,7 @@ workflow BANKSY {
 
         // MODULE: Compute BANKSY matrix
         // This is to fix a race condition that occurs randomly on resumes
-        ch_geom_list = Channel.of(k_geom_list).flatten()
+        ch_geom_list = channel.of(k_geom_list).flatten()
 
         COMPUTE_BANKSY_MATRIX (
             STAGGER_SPATIAL_COORDS.out.coord_staggered_spe_object
@@ -51,10 +51,10 @@ workflow BANKSY {
         // MODULE: Compute BANKSY PCAs
 
         // This is to fix a race condition that occurs randomly on resumes
-        ch_lambda_dim = Channel.of(lambda_list)
+        ch_lambda_dim = channel.of(lambda_list)
             .flatten()
             .combine(
-                Channel.of(dim_list).flatten().max()
+                channel.of(dim_list).flatten().max()
             )
 
         COMPUTE_BANKSY_PCA (
@@ -68,7 +68,7 @@ workflow BANKSY {
         )
 
         ch_banksy_pca_spe_obj = COMPUTE_BANKSY_PCA.out.banksy_pca_spe_obj
-            .combine ( Channel.of(dim_list).flatten() )
+            .combine ( channel.of(dim_list).flatten() )
             .map {
                 meta, spe, dims ->
                     def new_meta = meta + [dim: dims]
@@ -94,7 +94,7 @@ workflow BANKSY {
         // MODULE: CLUSTER BANKSY
         CLUSTER_BANKSY (
             RUN_UMAP_BANKSY.out.banksy_umap_spe_obj
-                .combine( Channel.of(res_list).flatten() )
+                .combine( channel.of(res_list).flatten() )
                 .map {
                     meta, spe, res ->
                         def new_meta = meta + [res: res]

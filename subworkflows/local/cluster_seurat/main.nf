@@ -19,7 +19,7 @@ workflow CLUSTER_SEURAT {
         skip_harmony            // boolean: whether to skip Harmony integration
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // MODULE: Scale the merged xenium object
         SCALE_DATA ( ch_merged_xenium_obj )
@@ -58,7 +58,7 @@ workflow CLUSTER_SEURAT {
         // MODULE: Generate UMAPs for Harmony
         RUN_UMAP (
             ch_pre_umap
-                .combine( Channel.from(dim_list) )
+                .combine( channel.from(dim_list) )
                 .map { meta, xenium_obj, dim ->
                     def new_meta = meta + [dim: dim]
                     return [new_meta, xenium_obj]
@@ -84,7 +84,7 @@ workflow CLUSTER_SEURAT {
         // MODULE: Find Clusters
         FIND_CLUSTERS (
             FIND_NEIGHBORS.out.find_neighbors_xenium_obj
-                .combine( Channel.from(res_list) )
+                .combine( channel.from(res_list) )
                 .map { meta, xenium_obj, res ->
                     def new_meta = meta + [res: res]
                     return [new_meta, xenium_obj]

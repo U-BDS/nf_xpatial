@@ -17,7 +17,7 @@ workflow CLUSTER_QC {
         skip_harmony               // bool: whether to skip the harmony reduction
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // Build the cluster and reduction names
         ch_clustered_xenium_obj = ch_clustered_xenium_obj
@@ -56,7 +56,7 @@ workflow CLUSTER_QC {
         //
         // MODULE: Generate a dim plot with contours for UMAP
         //
-        ch_umap_dim_plot = Channel.empty()
+        ch_umap_dim_plot = channel.empty()
         if (!skip_cluster_umap_plot) {
             UMAP_DIM_PLOT (
                 ch_clustered_xenium_obj
@@ -68,7 +68,7 @@ workflow CLUSTER_QC {
         //
         // MODULE: Generate a compiled set of cluster plots split by sample
         //
-        ch_split_cluster_plot = Channel.empty()
+        ch_split_cluster_plot = channel.empty()
         if (!skip_split_cluster_plot) {
             QC_SPLIT_CLUSTER_PLOTS (
                 ch_clustered_xenium_obj
@@ -80,8 +80,8 @@ workflow CLUSTER_QC {
         //
         // MODULE: Generate vln plots
         //
-        ch_cluster_vln_plot = Channel.empty()
-        ch_cluster_dot_plot = Channel.empty()
+        ch_cluster_vln_plot = channel.empty()
+        ch_cluster_dot_plot = channel.empty()
         if (marker_gene_list) {
             if (!skip_cluster_vln_plot) {
                 QC_MARKER_VLN_PLOT (

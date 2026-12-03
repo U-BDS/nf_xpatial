@@ -10,7 +10,7 @@ workflow GET_VARIABLE_FEATURES {
         skip_vf_filter // boolean: whether to skip filtering to variable features
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // MODULE: Find variable features
@@ -24,7 +24,7 @@ workflow GET_VARIABLE_FEATURES {
         //
         COMPILE_LISTS (
             FIND_VARIABLE_FEATURES.out.variable_feature_list
-                .map { meta, gene_list -> [gene_list] }
+                .map { _meta, gene_list -> [gene_list] }
                 .collect()
                 .map { 
                     gene_list -> 
@@ -50,7 +50,7 @@ workflow GET_VARIABLE_FEATURES {
     emit:
         versions      = ch_versions
         vf_xenium_obj = FIND_VARIABLE_FEATURES.out.variable_features_xenium_obj
-        gene_list     = COMPILE_LISTS.out.compiled_list.map { meta, gene_list -> [gene_list] }
+        gene_list     = COMPILE_LISTS.out.compiled_list.map { _meta, gene_list -> [gene_list] }
         vf_subset_obj = ch_vf_subset_obj
 
 

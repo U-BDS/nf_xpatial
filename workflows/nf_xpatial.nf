@@ -48,11 +48,11 @@ workflow NF_XPATIAL {
     ch_samplesheet // channel: samplesheet read in from --input
 
     main:
-    ch_versions = Channel.empty()
+    ch_versions = channel.empty()
 
     ch_input_types = ch_samplesheet
         .branch {
-            meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+            _meta, _xenium_input, xenium_rds, _metadata, _manual_annotation ->
                 seurat_obj: xenium_rds
                 xenium_out: true
         }
@@ -63,7 +63,7 @@ workflow NF_XPATIAL {
     CREATE_XENIUM_OBJ (
         ch_input_types.xenium_out
             .map{
-                meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                meta, xenium_input, _xenium_rds, _metadata, _manual_annotation ->
                 [meta, xenium_input]
             }
     )
@@ -75,12 +75,12 @@ workflow NF_XPATIAL {
         ch_xenium_obj
             .join ( 
                 ch_input_types.xenium_out.map {
-                    meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                    meta, _xenium_input, _xenium_rds, metadata, _manual_annotation ->
                         [meta, metadata]
                 } )
             .mix ( 
                 ch_input_types.seurat_obj
-                    .map { meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                    .map { meta, _xenium_input, xenium_rds, metadata, _manual_annotation ->
                         [meta, xenium_rds, metadata]
                     }
             )
@@ -90,7 +90,7 @@ workflow NF_XPATIAL {
     // SUBWORKFLOW: Add manual annotations and produce qc plots
     //
     MANUAL_ANNOTATIONS_QC (
-        ch_samplesheet.map {meta, xenium_dir, xenium_rds, metadata, manual_annotation -> [meta, manual_annotation] },
+        ch_samplesheet.map {meta, _xenium_dir, _xenium_rds, _metadata, manual_annotation -> [meta, manual_annotation] },
         ADD_METADATA.out.metadata_xenium_obj,
         params.skip_man_ann_dim_plot
     )
@@ -151,7 +151,7 @@ workflow NF_XPATIAL {
     //
     NORMALIZE_DATA (
         FILTER_XENIUM_OBJ.out.filtered_xenium_obj,
-        params.normalization_method ? params.normalization_method.split(',').collect { it.trim() } : [],
+        params.normalization_method ? params.normalization_method.split(',').collect { norm_method -> norm_method.trim() } : [],
         params.skip_qc || params.skip_norm_ncount,
         params.skip_qc || params.skip_norm_nfeature
     )
@@ -187,7 +187,7 @@ workflow NF_XPATIAL {
         params.skip_banksy_vf_filter
     )
 
-    def cluster_methods = params.clustering_methods.split(',').collect { it.trim() }
+    def cluster_methods = params.clustering_methods.split(',').collect { clustering_method -> clustering_method.trim() }
     //
     // SUBWORKFLOW: Perform Seurat clustering on xenium objects
     //
@@ -197,14 +197,14 @@ workflow NF_XPATIAL {
     if (cluster_methods.contains('Seurat')) {
         CLUSTER_SEURAT (
             GET_VARIABLE_FEATURES.out.vf_xenium_obj,
-            params.dim_Seurat.split(',').collect { it as Integer },
-            params.res_Seurat.split(',').collect { it as Float },
+            params.dim_Seurat.split(',').collect { dim_seurat -> dim_seurat as Integer },
+            params.res_Seurat.split(',').collect { res_seurat -> res_seurat as Float },
             params.skip_qc || params.skip_tsne_plot,
             params.skip_harmony
         )
 
         ch_cluster_params = CLUSTER_SEURAT.out.seurat_clustered_xenium_obj
-            .map {meta, xenium_obj ->
+            .map {meta, _xenium_obj ->
                 def norm_method = meta.normalization
                 [norm_method, meta]
             }
@@ -220,10 +220,10 @@ workflow NF_XPATIAL {
     if (cluster_methods.contains('BANKSY')) {
         BANKSY (
             params.skip_banksy_vf_filter ? GET_VARIABLE_FEATURES.out.vf_xenium_obj : GET_VARIABLE_FEATURES.out.vf_subset_obj,
-            params.lambda_BANKSY.split(',').collect { it as Float },
-            params.k_geom_BANKSY.split(',').collect { it as Integer },
-            params.nPCs_BANKSY.split(',').collect { it as Integer },
-            params.res_BANKSY.split(',').collect { it as Float },
+            params.lambda_BANKSY.split(',').collect { lambda_banksy -> lambda_banksy as Float },
+            params.k_geom_BANKSY.split(',').collect { k_geom_banksy -> k_geom_banksy as Integer },
+            params.nPCs_BANKSY.split(',').collect { npcs_banksy -> npcs_banksy as Integer },
+            params.res_BANKSY.split(',').collect { res_banksy -> res_banksy as Float },
             params.use_agf_BANKSY,
             params.skip_harmony
         )
@@ -231,7 +231,7 @@ workflow NF_XPATIAL {
         ch_cluster_params = ch_cluster_params
             .mix (
                 BANKSY.out.banksy_clustered_xenium_obj
-                    .map {meta, xenium_obj ->
+                    .map {meta, _xenium_obj ->
                         def norm_method = meta.normalization
                         [norm_method, meta]
                     }
@@ -249,10 +249,10 @@ workflow NF_XPATIAL {
     if (cluster_methods.contains('BANKSYSeurat')) {
         CLUSTER_BANKSY_SEURAT_WRAPPER (
             params.skip_banksy_vf_filter ? GET_VARIABLE_FEATURES.out.vf_xenium_obj : GET_VARIABLE_FEATURES.out.vf_subset_obj,
-            params.lambda_BANKSY.split(',').collect { it as Float },
-            params.k_geom_BANKSY.split(',').collect { it as Integer },
-            params.nPCs_BANKSY.split(',').collect { it as Integer },
-            params.res_BANKSY.split(',').collect { it as Float },
+            params.lambda_BANKSY.split(',').collect { lambda_banksy -> lambda_banksy as Float },
+            params.k_geom_BANKSY.split(',').collect { k_geom_banksy -> k_geom_banksy as Integer },
+            params.nPCs_BANKSY.split(',').collect { npcs_banksy -> npcs_banksy as Integer },
+            params.res_BANKSY.split(',').collect { res_banksy -> res_banksy as Float },
             params.use_agf_BANKSY,
             params.skip_harmony
         )
@@ -260,7 +260,7 @@ workflow NF_XPATIAL {
         ch_cluster_params = ch_cluster_params
             .mix (
                 CLUSTER_BANKSY_SEURAT_WRAPPER.out.clustered_xenium_obj
-                    .map {meta, xenium_obj ->
+                    .map {meta, _xenium_obj ->
                         def norm_method = meta.normalization
                         [norm_method, meta]
                     }
@@ -291,7 +291,7 @@ workflow NF_XPATIAL {
                     [norm_method, meta, xenium_obj]
                 }
                 .combine(ch_cluster_params, by:0)
-                .map { norm_method, merged_meta, xenium_obj, param_meta ->
+                .map { _norm_method, _merged_meta, xenium_obj, param_meta ->
                     [ param_meta, xenium_obj]
                 },
             params.marker_gene_list ?: GET_VARIABLE_FEATURES.out.gene_list,
@@ -354,273 +354,273 @@ workflow NF_XPATIAL {
                     }
             )
             .groupTuple()
-            .map { meta, plot_list -> [meta, plot_list.sort{it.toString()}] }
+            .map { meta, plot_list -> [meta, plot_list.sort{ plot -> plot.toString() }] }
     )
 
     //
     // MODULE: Create the summary report for the analysis
     //
     RENDER_SUMMARY_REPORT(
-    Channel.of(file("$baseDir/assets/report_template.Rmd"))
+     channel.of(file("$baseDir/assets/report_template.Rmd"))
         .map { report_template -> 
             def meta = ['id': 'summary_report']
             [meta, report_template]
         }
-        .combine ( Channel.of(file("$baseDir/assets/style.css")) )
+        .combine ( channel.of(file("$baseDir/assets/style.css")) )
         .combine (
             FILTER_XENIUM_OBJ.out.filtered_stats_csv
-                .map{ meta, filtered_stat -> [1, filtered_stat] }
+                .map{ _meta, filtered_stat -> [1, filtered_stat] }
                 .groupTuple()
-                .map{ key, filtered_file_list -> [filtered_file_list] }
+                .map{ _key, filtered_file_list -> [filtered_file_list] }
         )
-        .combine ( SPATIAL_QC_POSTFILTER.out.dim_plot.map {meta, dim_plot -> [dim_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.vln_plot.map {meta, vln_plot -> [vln_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.feature_scatter_plot.map {meta, feat_scatter_plot -> [feat_scatter_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.nfeature_plot.map {meta, nfeature_plot -> [nfeature_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.ncount_plot.map {meta, ncount_plot -> [ncount_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.cell_shape_plot.map{meta, cell_shape_plot -> [cell_shape_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.cell_segm_plot.map {meta, cell_segm_plot -> [cell_segm_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_histogram_plot.map {meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_box_plot.map {meta, area_box_plot -> [area_box_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_overlapping_histogram_plot.map {meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.dim_plot.map {_meta, dim_plot -> [dim_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.vln_plot.map {_meta, vln_plot -> [vln_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.feature_scatter_plot.map {_meta, feat_scatter_plot -> [feat_scatter_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.nfeature_plot.map {_meta, nfeature_plot -> [nfeature_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.ncount_plot.map {_meta, ncount_plot -> [ncount_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.cell_shape_plot.map{_meta, cell_shape_plot -> [cell_shape_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.cell_segm_plot.map {_meta, cell_segm_plot -> [cell_segm_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.area_histogram_plot.map {_meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.area_box_plot.map {_meta, area_box_plot -> [area_box_plot]}.ifEmpty([]) )
+        .combine ( SPATIAL_QC_POSTFILTER.out.area_overlapping_histogram_plot.map {_meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map {_meta, video -> [video]}
                 .ifEmpty([file('NO_ULS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SLS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DLS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VLS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_UAS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SAS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DAS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'Seurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VAS')])
         )        
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_ULB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SLB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DLB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VLB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_UAB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SAB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DAB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSY' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VAB')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_ULBS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SLBS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DLBS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'log_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VLBS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'umap' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_UABS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'split_cluster' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_SABS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'dot_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_DABS')])
         )
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
-                .filter { meta, video -> 
+                .filter { meta, _video -> 
                     meta.plot_type == 'vln_plot' &&
                     meta.normalization == 'area_norm' &&
                     meta.clustering_method == 'BANKSYSeurat' 
                 }
-                .map {meta, video -> [video]}
+                .map { _meta, video -> [video]}
                 .ifEmpty([file('NO_VABS')])
         ),
         params.min_nCount,
@@ -642,7 +642,7 @@ workflow NF_XPATIAL {
             name:  'nf_xpatial_software_'  + 'versions.yml',
             sort: true,
             newLine: true
-        ).set { ch_collated_versions }
+        )
 
     emit:
     versions       = ch_versions                 // channel: [ path(versions.yml) ]

@@ -6,14 +6,14 @@ workflow COMPILE_ORDERED_OBJECTS {
         ch_xenium_obj // channel: xenium_objs
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // MODULE: Compile objects into a list
         //
 
         ch_ordered_xenium_obj = ch_xenium_obj
-                .map { meta, xenium_obj -> [xenium_obj] }
+                .map { _meta, xenium_obj -> [xenium_obj] }
                 .collect()
                 .map { xenium_obj_list -> 
                     [['id': 'compiled'],

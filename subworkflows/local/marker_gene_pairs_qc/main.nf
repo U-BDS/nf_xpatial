@@ -16,18 +16,19 @@ workflow MARKER_GENE_PAIRS_QC {
         skip_marker_barnyard_plot // bool: whether to skip the barnyard qc plots
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         // If no marker gene list is provided, identify variable genes to use as the gene list
-        ch_gene_list = Channel.empty()
+        ch_gene_list = channel.empty()
         if (!marker_gene_list) {
             GET_VARIABLE_FEATURES (
-                ch_xenium_data
+                ch_xenium_data,
+                true
             )
 
-            ch_gene_list = GET_VARIABLE_FEATURES.out.vf_xenium_obj
+            ch_gene_list = GET_VARIABLE_FEATURES.out.gene_list
         } else {
-            ch_gene_list = Channel.from(marker_gene_list)
+            ch_gene_list = channel.from(marker_gene_list)
         }
 
         //
@@ -51,7 +52,7 @@ workflow MARKER_GENE_PAIRS_QC {
             ch_gene_stats = FILTER_GENE_PAIRS.out.filtered_gene_pair_stats
         }
 
-        ch_marker_barnyard = Channel.empty()
+        ch_marker_barnyard = channel.empty()
         if (!skip_marker_barnyard_plot) {
             //
             // MODULE: Generate Barnyard Plot

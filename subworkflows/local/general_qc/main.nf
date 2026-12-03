@@ -17,7 +17,7 @@ workflow GENERAL_QC {
         skip_general_ncount_plot   // bool: whether to skip the nCount image feature plot
 
     main:
-        ch_versions = Channel.empty()
+        ch_versions = channel.empty()
 
         //
         // SUBWORKFLOW: Compile ordered objects
@@ -34,7 +34,7 @@ workflow GENERAL_QC {
         ch_ifp_nfeature_in = ch_compiled_obj
         ch_ifp_ncount_in   = ch_compiled_obj
 
-        ch_general_dim_plot = Channel.empty()
+        ch_general_dim_plot = channel.empty()
         if (!skip_general_dim_plot) {
             //
             // MODULE: Create an initial Image Dim Plot
@@ -47,7 +47,7 @@ workflow GENERAL_QC {
             ch_versions = ch_versions.mix(QC_IMAGE_DIM_PLOT.out.versions)
         }
 
-        ch_general_vln_plot = Channel.empty()
+        ch_general_vln_plot = channel.empty()
         if (!skip_general_vln_plot) {
             //
             // MODULE: Create a violin plot for nFeature and nCount
@@ -60,7 +60,7 @@ workflow GENERAL_QC {
             ch_versions = ch_versions.mix(QC_VLN_PLOT.out.versions)
         }
 
-        ch_general_scatter_plot = Channel.empty()
+        ch_general_scatter_plot = channel.empty()
         if (!skip_general_scatter_plot) {
             //
             // MODULE: Create a feature scatter plot for nCount and nFeature
@@ -72,7 +72,7 @@ workflow GENERAL_QC {
             ch_general_scatter_plot = QC_FEATURE_SCATTER_PLOT.out.feature_scatter_plot
         }
 
-        ch_general_nfeature_plot = Channel.empty()
+        ch_general_nfeature_plot = channel.empty()
         if (!skip_general_nfeature_plot) {
             //
             // MODULE: Create an image feature plot for nFeature
@@ -85,7 +85,7 @@ workflow GENERAL_QC {
             ch_versions = ch_versions.mix(QC_IFP_NFEATURE.out.versions)
         }
 
-        ch_general_ncount_plot = Channel.empty()
+        ch_general_ncount_plot = channel.empty()
         if (!skip_general_ncount_plot) {
             //
             // MODULE: Create an image feature plot for nCount
