@@ -13,19 +13,12 @@
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
                 "meta": ["id"]
             },
-            "xenium": {
+            "xenium_input": {
                 "type": "string",
-                "format": "directory-path",
+                "format": "path",
                 "exists": true,
-                "pattern": "^\\S+$",
-                "errorMessage": "Xenium input file must be provided and cannot contain spaces"
-            },
-            "xenium_rds": {
-                "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^\\S+.rds$",
-                "errorMessage": "Xenium rds file must be provided and cannot contain spaces"
+                "pattern": "^\\S+?(\\.rds|\\.tar\\.gz|\\.tgz|\\.tar|\\.zip|/?)$",
+                "errorMessage": "'xenium_input' must be derived from teh Xenium bundle: either the full bundle directory, an .rds file created from the directory, or the compressed bundle directory (.tar.gz, .tgz, .tar, .zip, .gz), with no spaces"
             },
             "metadata": {
                 "type": "string",
@@ -41,17 +34,6 @@
                 "pattern": "^\\S+$"
             }
         },
-        "required": ["sample", "metadata"],
-        "oneOf": [
-        {
-            "required": ["xenium"],
-            "not": { "required": ["xenium_rds"] }
-        },
-        {
-            "required": ["xenium_rds"],
-            "not": { "required": ["xenium"] }
-        }
-    ]
-        
+        "required": ["sample", "xenium_input", "metadata"]
     }
 }

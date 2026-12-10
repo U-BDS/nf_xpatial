@@ -36,6 +36,12 @@ include { CLUSTER_BANKSY_SEURAT_WRAPPER       } from '../subworkflows/local/clus
 include { MERGE_CLUSTERED_XENIUM_OBJECTS      } from '../subworkflows/local/merge_clustered_xenium_objects/main'
 include { CLUSTER_QC                          } from '../subworkflows/local/cluster_qc/main' 
 
+//
+// SUBWORKFLOW: Loaded from subworkflows/nf-core/
+//
+
+include { ARCHIVE_EXTRACT } from '../subworkflows/nf-core/archive_extract/main'
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     RUN MAIN WORKFLOW
@@ -50,22 +56,32 @@ workflow NF_XPATIAL {
     main:
     ch_versions = Channel.empty()
 
-    ch_input_types = ch_samplesheet
+    ch_split_input = ch_samplesheet
         .branch {
-            meta, xenium_input, xenium_rds, metadata, manual_annotation ->
-                seurat_obj: xenium_rds
-                xenium_out: true
+            _meta, xenium_input, _in_metadata, _in_manual_annotation ->
+                directory: xenium_input.isDirectory()
+                rds: xenium_input.name.toLowerCase().endsWith('.rds')
+                compressed: xenium_input.name.toLowerCase().endsWith('.tar.gz') || xenium_input.name.toLowerCase().endsWith('.zip') || xenium_input.name.toLowerCase().endsWith('.gz')
+                unsupported: true
         }
+
+    ARCHIVE_EXTRACT (
+        ch_split_input.compressed
+            .map { meta, xenium_input, _metadata, _manual_annotation ->
+                [meta, xenium_input]
+            }
+    )
 
     //
     // MODULE: Read in xenium matrix and add metadata
     //
     CREATE_XENIUM_OBJ (
-        ch_input_types.xenium_out
+        ch_split_input.directory
             .map{
-                meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                meta, xenium_input, _metadata, _manual_annotation ->
                 [meta, xenium_input]
             }
+            .mix( ARCHIVE_EXTRACT.out.extracted )
     )
 
     ch_xenium_obj = CREATE_XENIUM_OBJ.out.xenium_obj
@@ -74,13 +90,13 @@ workflow NF_XPATIAL {
     ADD_METADATA (
         ch_xenium_obj
             .join ( 
-                ch_input_types.xenium_out.map {
-                    meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                ch_samplesheet.map {
+                    meta, _xenium_rds, metadata, _manual_annotation ->
                         [meta, metadata]
                 } )
             .mix ( 
-                ch_input_types.seurat_obj
-                    .map { meta, xenium_input, xenium_rds, metadata, manual_annotation ->
+                ch_split_input.rds
+                    .map { meta, xenium_rds, metadata, _manual_annotation ->
                         [meta, xenium_rds, metadata]
                     }
             )
@@ -90,7 +106,7 @@ workflow NF_XPATIAL {
     // SUBWORKFLOW: Add manual annotations and produce qc plots
     //
     MANUAL_ANNOTATIONS_QC (
-        ch_samplesheet.map {meta, xenium_dir, xenium_rds, metadata, manual_annotation -> [meta, manual_annotation] },
+        ch_samplesheet.map {meta, _xenium_input, _metadata, manual_annotation -> [meta, manual_annotation] },
         ADD_METADATA.out.metadata_xenium_obj,
         params.skip_man_ann_dim_plot
     )

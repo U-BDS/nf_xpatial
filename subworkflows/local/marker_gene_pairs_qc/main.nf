@@ -22,10 +22,11 @@ workflow MARKER_GENE_PAIRS_QC {
         ch_gene_list = Channel.empty()
         if (!marker_gene_list) {
             GET_VARIABLE_FEATURES (
-                ch_xenium_data
+                ch_xenium_data,
+                true
             )
 
-            ch_gene_list = GET_VARIABLE_FEATURES.out.vf_xenium_obj
+            ch_gene_list = GET_VARIABLE_FEATURES.out.gene_list
         } else {
             ch_gene_list = Channel.from(marker_gene_list)
         }

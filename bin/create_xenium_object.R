@@ -10,9 +10,7 @@ set.seed(1234)
 library(arrow)      # For reading/writing Parquet files
 library(dplyr)      # For data manipulation
 library(jsonlite)   # For working with JSON data
-library(knitr)      # For generating reports
 library(optparse)   # For parsing commandline arguments
-library(progressr)  # For progress bars
 library(purrr)      # Functional programming tools
 library(Seurat)     # Main analysis package
 
@@ -113,7 +111,14 @@ if (is.null(opt$sample)) {
 ### LOAD XENIUM DATA ###
 ########################
 
-print(paste("Loading ", opt$input, "/cell_feature_matrix"))
+# Check if the cell_feature_matrix is untarred
+if (file.exists(file.path(paste0(opt$input, "/cell_feature_matrix.tar.gz")))) {
+
+    print(paste0("Untarring ", opt$input, "/cell_feature_matrix.tar.gz"))
+    untar(file.path(paste0(opt$input, "/cell_feature_matrix.tar.gz")), exdir = opt$input)
+}
+
+print(paste0("Loading ", opt$input, "/cell_feature_matrix"))
 # Load xenium object
 xenium.obj <- LoadXenium(
         opt$input,
