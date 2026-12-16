@@ -62,7 +62,13 @@ params_list <- list(
     c("-f", "--nfeatures"),
     type="integer",
     default=2000,
-    help="Number of features to select as top variable features"),    
+    help="Number of features to select as top variable features"), 
+  make_option(
+        c("-s","--selection_method"),
+        type="character",
+        default="vst",
+        help="The method to use for variable feature selection."
+    ),   
   make_option(
     c("-o", "--outfile"),
     type="character",
@@ -136,8 +142,10 @@ if (opt$nfeatures > nrow(xenium_obj[[opt$assay]]$counts)) {
     num_features <- nrow(xenium_obj[[opt$assay]]$counts)
 }
 
-xenium_obj <- FindVariableFeatures(xenium_obj,
-                                   nfeatures = num_features)
+xenium_obj <- FindVariableFeatures(
+  xenium_obj,
+  selection.method = opt$selection_method,
+  nfeatures = num_features)
 
 xenium_obj <- ScaleData(
   xenium_obj,

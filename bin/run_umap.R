@@ -48,6 +48,11 @@ params_list <- list(
         type="integer",
         help="The number of dimensions to use for UMAP"
     ),
+   make_option(
+        c("--neighbors"),
+        type="integer",
+        default=30L,
+        help="neighbors values for Banksy clustering"),
     make_option(
         c("-o", "--outfile"),
         type="character",
@@ -89,6 +94,7 @@ xenium_obj <- RunUMAP(
     xenium_obj,
     reduction = opt$reduction,
     dims = 1:opt$dim,
+    n.neighbors = 2
 )
 
 #################

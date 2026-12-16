@@ -51,6 +51,11 @@ params_list <- list(
         default=FALSE,
         help="Whether to use the adaptive Gaussian filter (AGF) in Banksy"),
     make_option(
+            c("--neighbors"),
+            type="integer",
+            default=30L,
+            help="neighbors values for Banksy clustering"),
+    make_option(
         c("-o", "--outfile"),
         type="character",
         default="umap_xenium_obj.rds",
@@ -83,7 +88,8 @@ if (opt$use_harmony) {
         dimred = "BANKSY_harmony",
         use_agf = opt$agf,
         lambda = opt$lambda,
-        ndims = opt$nPCs
+        ndims = opt$nPCs,
+        n_neighbors = opt$neighbors
     )
 } else {
     spe_xenium_obj <- runBanksyUMAP(
@@ -93,7 +99,8 @@ if (opt$use_harmony) {
         dimred = "BANKSY_pca",
         use_agf = opt$agf,
         lambda = opt$lambda,
-        ndims = opt$nPCs
+        ndims = opt$nPCs,
+        n_neighbors = opt$neighbors
     )
 }
 

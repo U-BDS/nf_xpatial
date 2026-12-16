@@ -46,6 +46,11 @@ params_list <- list(
         type="integer",
         default=NULL,
         help="nPCs values for Banksy clustering"),
+   make_option(
+        c("--neighbors"),
+        type="integer",
+        default=50,
+        help="neighbors values for Banksy clustering"),
     make_option(
         c("--res"),
         type="double",
@@ -96,7 +101,8 @@ if (opt$use_harmony) {
         lambda = opt$lambda,
         ndims = opt$nPCs,
         seed = 1234,
-        verbose = TRUE
+        verbose = TRUE,
+        k_neighbors = opt$neighbors
   )
 } else {
     spe_xenium_obj <- clusterBanksy(
@@ -107,7 +113,8 @@ if (opt$use_harmony) {
         lambda = opt$lambda,
         ndims = opt$nPCs,
         seed = 1234,
-        verbose = TRUE
+        verbose = TRUE,
+        k_neighbors = opt$neighbors
   )
 }
 

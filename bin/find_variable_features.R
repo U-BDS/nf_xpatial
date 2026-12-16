@@ -124,6 +124,11 @@ xenium_obj <- FindVariableFeatures(
 
 vf_list <- VariableFeatures(xenium_obj)
 
+vf_df <- data.frame(
+    group = rep("variable_features", length(vf_list)),
+    gene = vf_list
+)
+
 #################
 ### SAVE DATA ###
 #################
@@ -134,7 +139,7 @@ saveRDS(
 )
 
 write.table(
-    vf_list,
+    vf_df,
     file = paste0(opt$outfile,".csv"),
     sep = ",",
     quote = FALSE,

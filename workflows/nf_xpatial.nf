@@ -56,6 +56,13 @@ workflow NF_XPATIAL {
     main:
     ch_versions = Channel.empty()
 
+    ch_summary_report = Channel.of(file("$baseDir/assets/report_template.Rmd"))
+        .map { report_template -> 
+            def meta = ['id': 'summary_report']
+            [meta, report_template]
+        }
+        .combine ( Channel.of(file("$baseDir/assets/style.css")) )
+
     ch_split_input = ch_samplesheet
         .branch {
             _meta, xenium_input, _in_metadata, _in_manual_annotation ->
@@ -136,16 +143,31 @@ workflow NF_XPATIAL {
     //
     // MODULE: Filter the xenium data
     //
-    FILTER_XENIUM_OBJ (
-        MANUAL_ANNOTATIONS_QC.out.annotated_xenium_obj
-    )
+    ch_processed_object = MANUAL_ANNOTATIONS_QC.out.annotated_xenium_obj
+    if (!params.skip_filtering) {
+        FILTER_XENIUM_OBJ (
+            MANUAL_ANNOTATIONS_QC.out.annotated_xenium_obj
+        )
 
-    if (!params.skip_qc) {
+        ch_processed_object = FILTER_XENIUM_OBJ.out.filtered_xenium_obj
+
+        ch_summary_report = ch_summary_report
+            .combine (
+                FILTER_XENIUM_OBJ.out.filtered_stats_csv
+                    .map{ _meta, filtered_stat -> [1, filtered_stat] }
+                    .groupTuple()
+                    .map{ _key, filtered_file_list -> [filtered_file_list] }
+            )
+    } else {
+        ch_summary_report = ch_summary_report.combine([])
+    }
+
+    if (!params.skip_qc && !params.skip_filtering) {
         //
         // SUBWORKFLOW: Generate spatial QC plots after filtering
         //
         SPATIAL_QC_POSTFILTER (
-            FILTER_XENIUM_OBJ.out.filtered_xenium_obj,
+            ch_processed_object,
             params.skip_post_cell_shape_qc,
             params.skip_post_cell_shape_prop_plot,
             params.skip_post_cell_segm_prop_plot,
@@ -160,13 +182,26 @@ workflow NF_XPATIAL {
             params.skip_post_area_box_plot,
             params.skip_post_area_overlap_histogram_plot
         )
+
+        ch_summary_report = ch_summary_report
+            .combine ( SPATIAL_QC_POSTFILTER.out.dim_plot.map {_meta, dim_plot -> [dim_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.vln_plot.map {_meta, vln_plot -> [vln_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.feature_scatter_plot.map {_meta, feat_scatter_plot -> [feat_scatter_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.nfeature_plot.map {_meta, nfeature_plot -> [nfeature_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.ncount_plot.map {_meta, ncount_plot -> [ncount_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.cell_shape_plot.map{_meta, cell_shape_plot -> [cell_shape_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.cell_segm_plot.map {_meta, cell_segm_plot -> [cell_segm_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.area_histogram_plot.map {_meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.area_box_plot.map {_meta, area_box_plot -> [area_box_plot]}.ifEmpty([]) )
+            .combine ( SPATIAL_QC_POSTFILTER.out.area_overlapping_histogram_plot.map {_meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
+
     }
 
     //
     // SUBWORKFLOW: Normalize xenium objects
     //
     NORMALIZE_DATA (
-        FILTER_XENIUM_OBJ.out.filtered_xenium_obj,
+        ch_processed_object,
         params.normalization_method ? params.normalization_method.split(',').collect { it.trim() } : [],
         params.skip_qc || params.skip_norm_ncount,
         params.skip_qc || params.skip_norm_nfeature
@@ -377,28 +412,7 @@ workflow NF_XPATIAL {
     // MODULE: Create the summary report for the analysis
     //
     RENDER_SUMMARY_REPORT(
-    Channel.of(file("$baseDir/assets/report_template.Rmd"))
-        .map { report_template -> 
-            def meta = ['id': 'summary_report']
-            [meta, report_template]
-        }
-        .combine ( Channel.of(file("$baseDir/assets/style.css")) )
-        .combine (
-            FILTER_XENIUM_OBJ.out.filtered_stats_csv
-                .map{ meta, filtered_stat -> [1, filtered_stat] }
-                .groupTuple()
-                .map{ key, filtered_file_list -> [filtered_file_list] }
-        )
-        .combine ( SPATIAL_QC_POSTFILTER.out.dim_plot.map {meta, dim_plot -> [dim_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.vln_plot.map {meta, vln_plot -> [vln_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.feature_scatter_plot.map {meta, feat_scatter_plot -> [feat_scatter_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.nfeature_plot.map {meta, nfeature_plot -> [nfeature_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.ncount_plot.map {meta, ncount_plot -> [ncount_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.cell_shape_plot.map{meta, cell_shape_plot -> [cell_shape_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.cell_segm_plot.map {meta, cell_segm_plot -> [cell_segm_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_histogram_plot.map {meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_box_plot.map {meta, area_box_plot -> [area_box_plot]}.ifEmpty([]) )
-        .combine ( SPATIAL_QC_POSTFILTER.out.area_overlapping_histogram_plot.map {meta, area_histogram_plot -> [area_histogram_plot]}.ifEmpty([]) )
+        ch_summary_report
         .combine (
             COMPILE_IMAGES_TO_VIDEO.out.image_video
                 .filter { meta, video -> 
